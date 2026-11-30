@@ -90,7 +90,10 @@
     "kind_storage_subtitle": "La caja de un cliente que estamos guardando en el patio.",
     "release_unavailable": "Ese release ya no está disponible — elige otro.",
     "logged_sales": "Caja registrada. Michelle la revisará antes de que esté disponible.",
-    "logged_sh": "Caja registrada. Michelle revisará las tarifas y la fecha de entrada antes de empezar a facturar."
+    "logged_sh": "Caja registrada. Michelle revisará las tarifas y la fecha de entrada antes de empezar a facturar.",
+    "duplicate_available": "{{unit}} ya está en el inventario, no hace falta agregarla otra vez. Búscala en la página de Inventario.",
+    "duplicate_sh": "{{unit}} ya está en almacenaje, no hace falta agregarla otra vez.",
+    "submit_failed": "No se pudo guardar esta caja. Revisa tu conexión e inténtalo de nuevo."
   },
   "photo_step": {
     "doors_heading": "Foto de las puertas",

@@ -329,6 +329,20 @@ export default function Intake() {
     (k): k is string => !!k,
   );
 
+  // The server's `message` is English-only; yard flows need Spanish, so known
+  // codes map to translated copy and everything else gets a translated generic.
+  const submitErrorMessage = async (res: Response) => {
+    const body = await res.json().catch(() => null);
+    const unit = (kind === 'sh' ? shForm : salesForm).unit_number.trim();
+    if (body?.code === 'duplicate_available_unit') {
+      return t('intake.duplicate_available', { unit });
+    }
+    if (body?.code === 'duplicate_live_unit') {
+      return t('intake.duplicate_sh', { unit });
+    }
+    return t('intake.submit_failed');
+  };
+
   const submitSales = async () => {
     if (!salesForm.release_number_id) return;
     const release = releaseCache.find(
@@ -359,12 +373,12 @@ export default function Intake() {
           release: [release],
         }),
       });
-      if (!res.ok) throw new Error(`Something went wrong`);
+      if (!res.ok) throw new Error(await submitErrorMessage(res));
       setPopup(t('intake.logged_sales'));
       resetForNextBox();
     } catch (e) {
       setSubmitState('error');
-      setSubmitError(e instanceof Error ? e.message : 'Submit failed');
+      setSubmitError(e instanceof Error ? e.message : t('intake.submit_failed'));
     }
   };
 
@@ -388,12 +402,12 @@ export default function Intake() {
           },
         }),
       });
-      if (!res.ok) throw new Error(`Something went wrong`);
+      if (!res.ok) throw new Error(await submitErrorMessage(res));
       setPopup(t('intake.logged_sh'));
       resetForNextBox();
     } catch (e) {
       setSubmitState('error');
-      setSubmitError(e instanceof Error ? e.message : 'Submit failed');
+      setSubmitError(e instanceof Error ? e.message : t('intake.submit_failed'));
     }
   };
 
