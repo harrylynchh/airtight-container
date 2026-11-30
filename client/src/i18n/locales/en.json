@@ -90,7 +90,10 @@
     "kind_storage_subtitle": "A customer's box that we're holding on the yard.",
     "release_unavailable": "That release isn't available anymore — pick another.",
     "logged_sales": "Box logged. Michelle will review it before it goes available.",
-    "logged_sh": "Box logged. Michelle will review the rates and intake date before billing starts."
+    "logged_sh": "Box logged. Michelle will review the rates and intake date before billing starts.",
+    "duplicate_available": "{{unit}} is already in inventory, so it doesn't need to be added again. Find it on the Inventory page.",
+    "duplicate_sh": "{{unit}} is already in storage, so it doesn't need to be added again.",
+    "submit_failed": "Couldn't save this box. Check your connection and try again."
   },
   "photo_step": {
     "doors_heading": "Photo of the doors",
