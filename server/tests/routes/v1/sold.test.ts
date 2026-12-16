@@ -136,4 +136,32 @@ describe('POST /sold', () => {
     );
     expect(rows[0].state).toBe('sold');
   });
+
+  it('accepts a blank trucking rate (no delivery) as NULL', async () => {
+    const inventoryId = await insertInventory(client, 'available');
+
+    const res = await postSold({
+      id: inventoryId,
+      sale_price: '1175',
+      release_number: 202612009,
+      trucking_rate: '',
+      modification_price: 0,
+      invoice_notes: '',
+    });
+
+    expect(res.status).toBe(200);
+    const { rows } = await client.query<{
+      trucking_rate: string | null;
+      sold_date: Date | null;
+      state: string;
+    }>(
+      `SELECT s.trucking_rate, s.sold_date, i.state
+       FROM sold s JOIN inventory i ON i.id = s.inventory_id
+       WHERE s.inventory_id = $1`,
+      [inventoryId],
+    );
+    expect(rows[0].trucking_rate).toBeNull();
+    expect(rows[0].sold_date).not.toBeNull();
+    expect(rows[0].state).toBe('sold');
+  });
 });

@@ -591,7 +591,7 @@ export default function CreateInvoice() {
               id,
               sale_price: d.sale_price,
               release_number: invoiceNumber,
-              trucking_rate: d.trucking_rate,
+              trucking_rate: d.trucking_rate || null,
               modification_price: 0,
               invoice_notes: d.invoice_notes,
             }),
