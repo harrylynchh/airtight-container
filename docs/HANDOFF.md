@@ -4,20 +4,24 @@
 
 ---
 
-## TL;DR — 2026-11-30: everything is merged AND deployed; repo is clean
+## TL;DR — 2026-12-16: invoice "marking sold failed" bug fixed and DEPLOYED; repo clean
 
-**Prod = `main`.** On 2026-11-30, merging #32, #35 and #36 triggered three deploys and all of them passed (test + deploy). The containers were recreated at 16:28 UTC, which was the first real deploy since 2026-07-15, and again for #36. No open PRs. The only branches are `main` and `docs/handoff-2026-11-30`, plus Dependabot's. No stashes.
+**Prod = `main`.** PR #40 merged and deployed (Deploy run test + deploy green, 20:02 UTC). Dependabot bumps (setup-node 7.2.0, login-action 4.8.0) and this HANDOFF ship in one combined PR that supersedes #37/#38/#39.
 
-**What shipped this session:**
-- **#32 `fix(ci)`** bootstraps the CI test DB from `server/db/ci-baseline.sql`, a schema-only dump as of migration 0024: `node migrate.js` → `psql -f ci-baseline.sql` → `migrate.ts --baseline-on-empty 0024`. A baseline is needed because migration `0000` ALTERs v1 tables that no migration creates. The workflow now also runs `test` on PRs, and `deploy` is gated to `push`. Merging it is what finally shipped the **#31 audit sweep** (20 fixes; see git log / PR #31). That includes the **P&L change**: `revenue` now excludes the trucking pass-through (`report-resolvers/pnl.ts`), so the "Sales Revenue" headline reads lower than old P&L PDFs. The owner shipped it knowingly.
-- **#35 `fix(intake)`**: operator report (11/24). Adding **TDRU 015139-6** on `/intake` showed only "Something went wrong". Prod logs showed a `409 duplicate_available_unit`: the box was already in inventory as id 1087 (intake on 11/12, audited). The dup-guard from #27 worked; `Intake.tsx` had thrown away the response body. Duplicate codes now map to translated EN/ES messages, with a translated generic fallback. The likely root of the report is a **prefix typo**: searching "TRDU" instead of "TDRU" finds nothing. Inventory search is a substring match and only covers the active tab.
-- **#36 `chore(deps)`**: combined the four Dependabot GitHub Actions bumps (#29, #30, #33, #34, now closed): checkout 7.0.1, login-action 4.6.0, build-push-action 7.4.0, setup-node 7.1.0.
-- **Cleanup:** deleted 11 merged branches, local and remote. That includes the June security/logging stack (`feat/logging-foundation`, `auth-hardening`, `input-validation`, `infra-hardening`), which had merged long ago even though the old HANDOFF called it "local only". Dropped two junk stashes.
+**The bug (operator reports 12/11, 12/16):** creating an invoice showed "Invoice #… was created, but marking N container(s) sold failed". Every failure in the prod logs was `invalid input syntax for type numeric: ""`: an invoice with no trucking sent `trucking_rate: ""` to `POST /api/v1/inventory/sold`. The bug is old. Before #31 the page swallowed that 500, and the follow-up `PUT /api/v2/invoice/:id` upserted the sold row anyway, but **without `sold_date`/`release_number`**. #31 (deployed 11/30) began checking `res.ok`, which surfaced it. #40 makes blank `sale_price`/`trucking_rate` NULL server-side, sends `|| null` client-side, and adds a regression test.
+
+**Prod cleanup (2026-12-16 19:57 UTC):** soft-deleted (same as `deleteInvoiceCascade`) 4 failed invoice shells: #202612006 (inventory 1124), #202612009 (1128), #202612012 (1130), #202612013 (1115, 1116). Their boxes are `available`. #202612010/011 are real and were left alone.
+
+**Operator follow-up:** re-create those 4 invoices now that #40 is live. Deleting and re-adding boxes was never the fix.
+
+**Open follow-up (code/data):** sold rows written by no-trucking invoices before 11/30 likely lack `sold_date`/`release_number`. Prod has 202 sold rows missing one or the other, partly legacy data. Size it (filter to rows linked to a v2 invoice) and backfill `sold_date` from `invoices.invoice_date` and `release_number` from `invoice_number`. #202612001 is one example (`release_number` NULL on both rows).
+
+**Previously (2026-11-30):** #32 CI baseline, #35 intake duplicate message, #36 actions bumps; all deployed.
 
 **Still not done (carried over from 2026-09-03):**
 - `https://www.airtightshippingcontainer.com` serves the app but is **not** in the Google Maps key's HTTP-referrer allowlist, so address autofill is broken on `www.`. Fix: add `https://www.airtightshippingcontainer.com/*` to the key restrictions and/or 301 www→apex in `nginx.frontend.conf`. (Diagnostic: a referrer block names itself, `API_KEY_HTTP_REFERRER_BLOCKED`; a bare `PERMISSION_DENIED` means the API is unauthorized/billing.)
 - `server/lib/pdf.ts` never selects `ship_to_*`, so an invoice-level ship-to shows in the web UI but not on the PDF.
-- `createdInvoice` in `CreateInvoice.tsx` is in-memory only, so a browser reload mid-error mints a new invoice number. Fix by adding it to `draftSnapshot`.
+- `createdInvoice` in `CreateInvoice.tsx` is in-memory only, so a browser reload mid-error mints a new invoice number (seen in prod: three numbers minted for one Dec 10 invoice). Fix by adding it to `draftSnapshot`.
 - HTTP-level tests for the `/company` endpoints in `release.js`/`pickup.js` are blocked by a vitest resolution quirk (`middleware/validate.js` is `.ts`-only); a DB-level test stands in.
 - Security deferrals (broad `validateBody` wiring, report `resolved_data` minimization, container `read_only`/healthchecks, base-image digest pinning): see [docs/SECURITY_PLAN.md](SECURITY_PLAN.md).
 - `better-auth` is held at 1.6.10: the advisory is for the unused device-auth flow, and a bump pulls in zod-4 and breaks `npm ci`. Revisit together with a zod-4 upgrade. The remaining Dependabot alerts are dev tooling only (esbuild has no fix yet).
