@@ -3,7 +3,7 @@
 #   server/template-dist/        — InvoiceTemplate (consumed by lib/pdf.ts)
 #   server/quote-template-dist/  — QuoteTemplate   (consumed by lib/quote-pdf.ts)
 #   server/report-template-dist/ — ReportTemplate  (consumed by lib/report-pdf.ts)
-FROM node:20-alpine AS template-build
+FROM public.ecr.aws/docker/library/node:20-alpine AS template-build
 WORKDIR /build/client
 COPY client/package.json client/package-lock.json* ./
 RUN npm ci
@@ -16,7 +16,7 @@ RUN npm run build:quote-template
 RUN npm run build:report-templates
 
 # --- Stage 2: backend runtime -----------------------------------------
-FROM node:20-alpine
+FROM public.ecr.aws/docker/library/node:20-alpine
 
 # Puppeteer needs system Chromium + a few font/lib deps. Skip the
 # bundled Chromium download — we point Puppeteer at the Alpine package.
