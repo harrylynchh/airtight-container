@@ -7,3 +7,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # 4.7.0/4.8.0 broke the deploy: buildx's anonymous Docker Hub base-image
+      # pulls started failing with 401 "incorrect username or password" right
+      # after the GHCR login. Re-test a newer release before dropping this.
+      - dependency-name: "docker/login-action"
+        versions: ["4.7.x", "4.8.x"]
