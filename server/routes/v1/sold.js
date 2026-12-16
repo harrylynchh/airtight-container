@@ -49,15 +49,19 @@ router.post("/", checkAdmin, async (req, res) => {
 			Number(modRaw) === 0
 				? null
 				: modRaw;
+		// The invoice form sends "" for an untouched trucking field, and pg
+		// rejects "" for a numeric column.
+		const blankToNull = (v) =>
+			v === undefined || v === null || String(v).trim() === "" ? null : v;
 
 		await db.query(
 			"INSERT INTO sold (inventory_id, sold_date, destination, sale_price, release_number, trucking_rate, modification_price, invoice_notes) VALUES ($1, CURRENT_TIMESTAMP, $2, $3, $4, $5, $6, $7)",
 			[
 				req.body.id,
 				req.body.destination,
-				req.body.sale_price,
+				blankToNull(req.body.sale_price),
 				req.body.release_number,
-				req.body.trucking_rate,
+				blankToNull(req.body.trucking_rate),
 				modPrice,
 				req.body.invoice_notes,
 			]
